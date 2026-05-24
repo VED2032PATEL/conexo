@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Redeem NexoCoins{% endblock %}
+
+{% block content %}
+
+<div class="page-header anim">
+  <div>
+    <h1 class="page-title">Redeem</h1>
+    <p class="page-sub">Use NexoCoins for profile frames, visual perks, chat cosmetics, and future creator rewards.</p>
+  </div>
+  <div class="flowcoin-wallet">
+    <span class="flowcoin-wallet-label">Balance</span>
+    <strong>{{ balance }}</strong>
+    <span>NexoCoins</span>
+  </div>
+</div>
+
+<div class="flowcoin-rules anim d1">
+  <div>
+    <strong>How earning works</strong>
+    <p>NexoCoins are planned for meaningful social activity like profile completion, accepted follows, daily notes, and creator milestones.</p>
+  </div>
+  <div>
+    <strong>Creator boost</strong>
+    <p>Verified creators and trusted community actions can unlock bonus NexoCoin events later.</p>
+  </div>
+</div>
+
+<div class="redeem-grid anim d2">
+  {% for reward in rewards %}
+  {% set owned = reward.id in owned_reward_ids %}
+  <div class="redeem-card {% if reward.visual == 'delivery' %}delivery-reward{% elif reward.visual == 'avatar_decoration' %}avatar-decoration-reward{% endif %}">
+    {% if reward.visual == 'delivery' %}
+      <div class="delivery-reward-art" aria-label="Swiggy and Blinkit reward">
+        <span class="delivery-logo swiggy-logo">Swiggy</span>
+        <span class="delivery-logo blinkit-logo">Blinkit</span>
+      </div>
+    {% elif reward.visual == 'avatar_decoration' %}
+      <div class="avatar-reward-preview" aria-label="{{ reward.title }} preview">
+        <span class="profile-photo-preview decorated-avatar has-avatar-decoration avatar-decoration--{{ reward.decoration.id }} decoration-redeem-sample">
+          <span class="avatar-core">
+            {% if current_user.avatar_data_url %}
+              {% if is_profile_video_media(current_user.avatar_data_url) %}
+                <video src="{{ current_user.avatar_data_url }}" class="profile-photo-img avatar-photo-img avatar-animated-media" data-animated-src="{{ current_user.avatar_data_url }}" loop muted playsinline preload="metadata" poster="{{ profile_avatar_poster_url(current_user.avatar_data_url) }}" aria-label="{{ current_user.username }} profile photo preview"></video>
+              {% elif is_profile_gif_media(current_user.avatar_data_url) %}
+                {% set avatar_poster = profile_avatar_poster_url(current_user.avatar_data_url) %}
+                <span class="avatar-initial avatar-media-fallback">{{ current_user.username[0].upper() }}</span>
+                <img {% if avatar_poster %}src="{{ avatar_poster }}" data-static-src="{{ avatar_poster }}"{% endif %} data-animated-src="{{ current_user.avatar_data_url }}" alt="{{ current_user.username }} profile photo preview" class="profile-photo-img avatar-photo-img avatar-animated-media" {% if not avatar_poster %}hidden{% endif %}/>
+              {% else %}
+                <img src="{{ current_user.avatar_data_url }}" alt="{{ current_user.username }} profile photo preview" class="profile-photo-img avatar-photo-img"/>
+              {% endif %}
+            {% else %}
+              <span class="avatar-initial">{{ current_user.username[0].upper() }}</span>
+            {% endif %}
+          </span>
+          <img src="{{ url_for('static', filename=reward.decoration.filename) }}" alt="" class="avatar-decoration-img" aria-hidden="true"/>
+        </span>
+      </div>
+    {% else %}
+      <div class="redeem-icon" data-lucide="{{ reward.icon }}"></div>
+    {% endif %}
+    <div class="redeem-main">
+      <h2>{{ reward.title }}</h2>
+      <p>{{ reward.description }}</p>
+    </div>
+    <div class="redeem-footer">
+      <span class="coin-cost">{{ reward.cost }} NC</span>
+      <form method="POST" action="{{ url_for('redeem_reward', reward_id=reward.id) }}">
+        <button type="submit" class="btn btn-primary btn-sm" {% if owned or balance < reward.cost %}disabled{% endif %}>
+          {% if owned %}Owned{% else %}Redeem{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="two-col redeem-history">
+  <div class="card anim d3">
+    <div class="card-header">
+      <h2 class="card-title">Recent NexoCoins</h2>
+    </div>
+    {% if activity %}
+      <div class="coin-ledger">
+        {% for item in activity %}
+        <div class="coin-ledger-row">
+          <span>{{ item.reason.replace('FlowCoin', 'NexoCoin').replace('FlowCoins', 'NexoCoins') }}</span>
+          <strong class="{% if item.amount > 0 %}coin-plus{% else %}coin-minus{% endif %}">
+            {% if item.amount > 0 %}+{% endif %}{{ item.amount }}
+          </strong>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state compact-empty"><p>No NexoCoin activity yet.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card anim d4">
+    <div class="card-header">
+      <h2 class="card-title">Claimed Rewards</h2>
+    </div>
+    {% if redemptions %}
+      <div class="coin-ledger">
+        {% for item in redemptions %}
+        <div class="coin-ledger-row">
+          <span>
+            {{ item.title }}
+            {% if item.coupon_code %}
+              <small class="coupon-code">Coupon: {{ item.coupon_code }}</small>
+            {% endif %}
+          </span>
+          <strong>{{ item.cost }} NC</strong>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state compact-empty"><p>No rewards claimed yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

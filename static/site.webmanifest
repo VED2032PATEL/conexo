@@ -1,0 +1,17 @@
+{
+  "name": "CONEXO",
+  "short_name": "CONEXO",
+  "description": "A social media app with chats, animated profiles, followers, creator tools, and NexoCoin rewards.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#071d22",
+  "theme_color": "#10d5c8",
+  "icons": [
+    {
+      "src": "/static/conexo-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<div class="page-header anim conexo-hero">
+  <div>
+    <h1 class="page-title">Home</h1>
+    <p class="page-sub">Your CONEXO hub for people, chats, notes, rewards, and creator moments.</p>
+  </div>
+  <div class="btn-group">
+    <a href="{{ url_for('people') }}" class="btn btn-ghost">Find People</a>
+    <a href="{{ url_for('messages') }}" class="btn btn-primary">Open Messages</a>
+  </div>
+</div>
+
+<div class="stats-grid social-stats-grid">
+  <div class="stat-card stat-blue anim d1">
+    <div class="stat-icon-wrap"><i data-lucide="users" width="22" height="22"></i></div>
+    <div class="stat-number">{{ social_stats.followers }}</div>
+    <div class="stat-label">Followers</div>
+  </div>
+  <div class="stat-card stat-green anim d2">
+    <div class="stat-icon-wrap"><i data-lucide="user-check" width="22" height="22"></i></div>
+    <div class="stat-number">{{ social_stats.following }}</div>
+    <div class="stat-label">Following</div>
+  </div>
+  <div class="stat-card stat-violet anim d3">
+    <div class="stat-icon-wrap"><i data-lucide="message-circle" width="22" height="22"></i></div>
+    <div class="stat-number">{{ social_stats.chats }}</div>
+    <div class="stat-label">Chats</div>
+  </div>
+  <div class="stat-card stat-amber anim d4">
+    <div class="stat-icon-wrap"><i data-lucide="coins" width="22" height="22"></i></div>
+    <div class="stat-number">{{ social_stats.nexocoins }}</div>
+    <div class="stat-label">NexoCoins</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card anim d2">
+    <div class="card-header">
+      <h2 class="card-title">
+        <span class="card-icon"><i data-lucide="sparkles" width="18" height="18"></i></span>
+        Profile Spotlight
+      </h2>
+      <a href="{{ url_for('settings') }}#account-details" class="btn btn-sm btn-ghost">Edit</a>
+    </div>
+    <div class="conexo-profile-card">
+      {{ ui.decorated_avatar(current_user, 'profile-avatar-large') }}
+      <div>
+        <h2>{{ current_user.username }} {{ ui.verified_badge(current_user) }}</h2>
+        <p>Personalize your profile with animated photos, banners, notes, and chat list media.</p>
+        <div class="conexo-profile-actions">
+          <a href="{{ url_for('user_profile_by_id', user_id=current_user.id) }}" class="btn btn-primary btn-sm">View Profile</a>
+          <a href="{{ url_for('redeem') }}" class="btn btn-outline btn-sm">Redeem Frames</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card anim d3">
+    <div class="card-header">
+      <h2 class="card-title">
+        <span class="card-icon"><i data-lucide="bell" width="18" height="18"></i></span>
+        Live Signals
+      </h2>
+      <span class="badge badge-primary">{{ social_stats.notifications }} active</span>
+    </div>
+    <div class="conexo-signal-list">
+      <div class="conexo-signal-row">
+        <strong>{{ social_stats.unread }}</strong>
+        <span>Unread message{{ 's' if social_stats.unread != 1 else '' }}</span>
+      </div>
+      <div class="conexo-signal-row">
+        <strong>{{ social_stats.notifications }}</strong>
+        <span>Unread notification{{ 's' if social_stats.notifications != 1 else '' }}</span>
+      </div>
+      <div class="conexo-signal-row">
+        <strong>{{ social_stats.nexocoins }}</strong>
+        <span>NexoCoins ready to redeem</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card anim d3">
+    <div class="card-header">
+      <h2 class="card-title">
+        <span class="card-icon"><i data-lucide="message-square" width="18" height="18"></i></span>
+        Recent Chats
+      </h2>
+      <a href="{{ url_for('messages') }}" class="btn btn-sm btn-ghost">All Chats</a>
+    </div>
+    {% if conversations %}
+      <div class="people-list">
+        {% for convo in conversations %}
+        <a href="{{ url_for('conversation_by_user_id', user_id=convo.user.id) }}" class="person-row">
+          <span class="avatar-presence-wrap">
+            {{ ui.decorated_avatar(convo.user, 'person-avatar') }}
+            <span class="online-dot {% if convo.is_online %}is-online{% endif %}"></span>
+          </span>
+          <span class="person-main">
+            <span class="person-name">{{ convo.user.username }} {{ ui.verified_badge(convo.user) }}</span>
+            <span class="person-meta">{% if convo.is_typing %}Typing...{% elif convo.last %}{{ convo.last.body or convo.last.attachment_name or 'Attachment' }}{% else %}Start a chat{% endif %}</span>
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state compact-empty">
+        <p>No conversations yet. Find people and start the first one.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card anim d4">
+    <div class="card-header">
+      <h2 class="card-title">
+        <span class="card-icon"><i data-lucide="user-plus" width="18" height="18"></i></span>
+        Your Circle
+      </h2>
+      <a href="{{ url_for('people') }}" class="btn btn-sm btn-ghost">Explore</a>
+    </div>
+    {% if followers or following %}
+      <div class="conexo-circle-grid">
+        {% for person in followers + following %}
+          {% if loop.index <= 8 %}
+          <a href="{{ url_for('user_profile_by_id', user_id=person.id) }}" class="conexo-mini-person">
+            {{ ui.decorated_avatar(person, 'people-mini-avatar') }}
+            <span>{{ person.username }}</span>
+          </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state compact-empty">
+        <p>Your circle is empty right now. Search usernames to follow people.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

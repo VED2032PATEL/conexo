@@ -1,0 +1,42 @@
+{% macro verified_badge(user) -%}
+  {% if user and user.is_verified %}
+    <span class="verified-badge" title="Verified creator" aria-label="Verified creator">
+      <i data-lucide="check" width="10" height="10" stroke-width="4"></i>
+    </span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro decorated_avatar(user, class_name, alt='profile photo', live=False) -%}
+  {% set decoration_asset = profile_decoration_assets.get(user.profile_decoration) if user and user.profile_decoration else '' %}
+  {% set avatar_url = user.avatar_data_url if user and user.avatar_data_url else '' %}
+  {% set avatar_is_video = is_profile_video_media(avatar_url) %}
+  {% set avatar_is_gif = is_profile_gif_media(avatar_url) %}
+  <span class="{{ class_name }} decorated-avatar {% if decoration_asset %}has-avatar-decoration avatar-decoration--{{ user.profile_decoration }}{% endif %} {% if live %}profile-animation-live{% endif %}">
+    <span class="avatar-core">
+      {% if avatar_url %}
+        {% if avatar_is_video %}
+          {% if live %}
+            <video src="{{ avatar_url }}" class="avatar-photo-img" autoplay loop muted playsinline poster="{{ profile_avatar_poster_url(avatar_url) }}" aria-label="{{ user.username }} {{ alt }}"></video>
+          {% else %}
+            <span class="avatar-initial avatar-media-fallback">{{ user.username[0].upper() if user and user.username else '?' }}</span>
+            <video src="{{ avatar_url }}" class="avatar-photo-img avatar-animated-media" data-animated-src="{{ avatar_url }}" loop muted playsinline preload="metadata" poster="{{ profile_avatar_poster_url(avatar_url) }}" aria-label="{{ user.username }} {{ alt }}"></video>
+          {% endif %}
+        {% elif avatar_is_gif %}
+          {% if live %}
+            <img src="{{ avatar_url }}" alt="{{ user.username }} {{ alt }}" class="avatar-photo-img"/>
+          {% else %}
+            <span class="avatar-initial avatar-media-fallback">{{ user.username[0].upper() if user and user.username else '?' }}</span>
+            <img data-animated-src="{{ avatar_url }}" alt="{{ user.username }} {{ alt }}" class="avatar-photo-img avatar-animated-media" hidden/>
+          {% endif %}
+        {% else %}
+          <img src="{{ avatar_url }}" alt="{{ user.username }} {{ alt }}" class="avatar-photo-img"/>
+        {% endif %}
+      {% else %}
+        <span class="avatar-initial">{{ user.username[0].upper() if user and user.username else '?' }}</span>
+      {% endif %}
+    </span>
+    {% if decoration_asset %}
+      <img src="{{ url_for('static', filename=decoration_asset) }}" alt="" class="avatar-decoration-img" aria-hidden="true"/>
+    {% endif %}
+  </span>
+{%- endmacro %}

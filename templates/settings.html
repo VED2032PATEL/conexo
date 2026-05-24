@@ -1,0 +1,937 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+
+<div class="page-header anim">
+  <div>
+    <h1 class="page-title">⚙️ Settings</h1>
+    <p class="page-sub">Personalise your CONEXO experience</p>
+  </div>
+  <a href="{{ url_for('logout') }}" class="btn btn-outline settings-logout-action">
+    <i data-lucide="log-out" width="16" height="16"></i>
+    <span>Log out</span>
+  </a>
+</div>
+
+<div class="settings-grid">
+
+  <!-- ══ LEFT COLUMN ══════════════════════════════════════ -->
+  <div class="settings-col">
+
+    <!-- Social Preferences -->
+    <div class="settings-card anim d1">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background:var(--p-bg)">📚</div>
+        <div>
+          <h2 class="settings-card-title">Social Preferences</h2>
+          <p class="settings-card-sub">Defaults for your social profile and notifications</p>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('settings') }}">
+        <input type="hidden" name="action" value="preferences"/>
+
+        <!-- Daily study hours -->
+        <div class="form-group">
+          <label class="form-label">⏱ Daily Activity Goal</label>
+          <p class="form-hint" style="margin-bottom:10px">
+            A soft personal target for daily app activity and creator consistency.
+          </p>
+          <div class="hours-slider-wrap">
+            <input type="range" name="daily_hours_default" id="hoursSlider"
+                   min="1" max="12" step="0.5"
+                   value="{{ prefs.daily_hours_default }}"
+                   oninput="document.getElementById('hoursVal').textContent=this.value"/>
+            <div class="hours-slider-labels">
+              <span>1h</span><span>6h</span><span>12h</span>
+            </div>
+          </div>
+          <div class="hours-display">
+            <span id="hoursVal">{{ prefs.daily_hours_default }}</span>
+            <span style="font-size:14px;font-weight:500;color:var(--t2)"> hours / day</span>
+          </div>
+        </div>
+
+        <!-- Default difficulty -->
+        <div class="form-group">
+          <label class="form-label">⭐ Profile Energy</label>
+          <p class="form-hint" style="margin-bottom:10px">Used as a private preference for future CONEXO recommendations.</p>
+          <div class="diff-picker">
+            {% for i in range(1, 6) %}
+            <label class="diff-option">
+              <input type="radio" name="default_difficulty" value="{{ i }}"
+                     {% if prefs.default_difficulty == i %}checked{% endif %}/>
+              <span class="diff-pill">
+                {{ '★' * i }}<span style="opacity:.4">{{ '★' * (5-i) }}</span>
+                <span class="diff-label-text">
+                  {% if i==1 %}Easy{% elif i==2 %}Moderate{% elif i==3 %}Medium{% elif i==4 %}Hard{% else %}Expert{% endif %}
+                </span>
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Deadline reminder window -->
+        <div class="form-group">
+          <label class="form-label">🔔 Notification Window</label>
+          <p class="form-hint" style="margin-bottom:10px">
+            Priority alerts can become stronger within this many days.
+          </p>
+          <div class="segmented-control">
+            {% for days in [1, 2, 3, 5, 7] %}
+            <label class="seg-option">
+              <input type="radio" name="notify_deadline_days" value="{{ days }}"
+                     {% if prefs.notify_deadline_days == days %}checked{% endif %}/>
+              <span class="seg-pill">{{ days }}d</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Show completed topics -->
+        <div class="form-group">
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-row-title">Show Completed Moments</div>
+              <div class="toggle-row-sub">Display ✅ done topics in topic lists</div>
+            </div>
+            <label class="sf-toggle">
+              <input type="checkbox" name="show_completed" value="1"
+                     {% if prefs.show_completed %}checked{% endif %}
+                     onchange="this.form.submit()"/>
+              <span class="sf-toggle-track">
+                <span class="sf-toggle-thumb"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Theme preference -->
+        <div class="form-group">
+          <label class="form-label">🎨 Colour Theme</label>
+          <div class="theme-picker">
+            <label class="theme-option {% if prefs.theme == 'light' %}active{% endif %}">
+              <input type="radio" name="theme" value="light"
+                     {% if prefs.theme == 'light' %}checked{% endif %}
+                     onchange="applyThemePref('light')"/>
+              <div class="theme-swatch theme-light">
+                <div class="theme-swatch-header"></div>
+                <div class="theme-swatch-body">
+                  <div class="theme-swatch-bar"></div>
+                  <div class="theme-swatch-bar short"></div>
+                </div>
+              </div>
+              <span class="theme-label">☀️ Light</span>
+            </label>
+            <label class="theme-option {% if prefs.theme == 'dark' %}active{% endif %}">
+              <input type="radio" name="theme" value="dark"
+                     {% if prefs.theme == 'dark' %}checked{% endif %}
+                     onchange="applyThemePref('dark')"/>
+              <div class="theme-swatch theme-dark">
+                <div class="theme-swatch-header"></div>
+                <div class="theme-swatch-body">
+                  <div class="theme-swatch-bar"></div>
+                  <div class="theme-swatch-bar short"></div>
+                </div>
+              </div>
+              <span class="theme-label">🌙 Dark</span>
+            </label>
+            <label class="theme-option {% if prefs.theme == 'system' %}active{% endif %}">
+              <input type="radio" name="theme" value="system"
+                     {% if prefs.theme == 'system' %}checked{% endif %}
+                     onchange="applyThemePref('system')"/>
+              <div class="theme-swatch theme-system">
+                <div class="theme-swatch-header"></div>
+                <div class="theme-swatch-body">
+                  <div class="theme-swatch-bar"></div>
+                  <div class="theme-swatch-bar short"></div>
+                </div>
+              </div>
+              <span class="theme-label">💻 System</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px">
+          💾 Save Preferences
+        </button>
+      </form>
+    </div>
+
+  </div><!-- end left col -->
+
+  <!-- ══ RIGHT COLUMN ═════════════════════════════════════ -->
+  <div class="settings-col">
+
+    <!-- Account Details -->
+    <div class="settings-card anim d2" id="account-details">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background:var(--sky-bg)">👤</div>
+        <div>
+          <h2 class="settings-card-title">Account Details</h2>
+          <p class="settings-card-sub">Update your username or email address</p>
+        </div>
+      </div>
+
+      {% set current_decoration = user.profile_decoration if user.profile_decoration in profile_decoration_assets and (user.profile_decoration in owned_profile_decoration_ids or current_user.is_verified) else '' %}
+      <form method="POST" action="{{ url_for('settings') }}" enctype="multipart/form-data" class="profile-photo-form">
+        <input type="hidden" name="action" value="avatar"/>
+        <input type="hidden" name="avatar_data" id="avatarDataInput"/>
+        <input type="hidden" name="avatar_media_duration" id="avatarMediaDurationInput"/>
+        <div class="profile-photo-row">
+          <div class="profile-photo-preview {% if current_decoration %}decorated-avatar has-avatar-decoration avatar-decoration--{{ current_decoration }}{% endif %}" id="avatarPreview">
+            <span class="avatar-core">
+              {% if user.avatar_data_url %}
+                {% if is_profile_video_media(user.avatar_data_url) %}
+                  <video src="{{ user.avatar_data_url }}" class="profile-photo-img avatar-photo-img avatar-animated-media" data-animated-src="{{ user.avatar_data_url }}" loop muted playsinline preload="metadata" poster="{{ profile_avatar_poster_url(user.avatar_data_url) }}" aria-label="{{ user.username }} profile photo"></video>
+                {% elif is_profile_gif_media(user.avatar_data_url) %}
+                  {% set avatar_poster = profile_avatar_poster_url(user.avatar_data_url) %}
+                  <span class="avatar-initial avatar-media-fallback">{{ user.username[0].upper() }}</span>
+                  <img {% if avatar_poster %}src="{{ avatar_poster }}" data-static-src="{{ avatar_poster }}"{% endif %} data-animated-src="{{ user.avatar_data_url }}" alt="{{ user.username }} profile photo" class="profile-photo-img avatar-photo-img avatar-animated-media" {% if not avatar_poster %}hidden{% endif %}/>
+                {% else %}
+                  <img src="{{ user.avatar_data_url }}" alt="{{ user.username }} profile photo" class="profile-photo-img avatar-photo-img"/>
+                {% endif %}
+              {% else %}
+                <span class="avatar-initial">{{ user.username[0].upper() }}</span>
+              {% endif %}
+            </span>
+            {% if current_decoration %}
+              <img src="{{ url_for('static', filename=profile_decoration_assets[current_decoration]) }}" alt="" class="avatar-decoration-img" aria-hidden="true"/>
+            {% endif %}
+          </div>
+          <div class="profile-photo-copy">
+            <div class="profile-photo-title">Profile Photo</div>
+            <p class="form-hint">
+              {% if current_user.is_verified %}
+                Upload JPG, PNG, WebP, GIF, MP4, WebM, or MOV up to {{ profile_avatar_media_max_mb }} MB. Animated media must be {{ profile_media_max_seconds }} seconds or shorter.
+              {% else %}
+                Upload a JPG, PNG, or WebP up to {{ profile_avatar_media_max_mb }} MB. Animated media is verified-only.
+              {% endif %}
+            </p>
+            <div class="profile-photo-actions">
+              <label class="btn btn-outline btn-sm profile-file-btn">
+                Choose Photo
+                <input type="file" name="avatar" accept="{% if current_user.is_verified %}image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime{% else %}image/png,image/jpeg,image/webp{% endif %}"
+                       onchange="openImageCropper(this, 'avatar')"/>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Photo</button>
+              {% if user.avatar_data_url %}
+              <button type="submit" name="remove_avatar" value="1" class="btn btn-ghost btn-sm">Remove</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <form method="POST" action="{{ url_for('settings') }}" class="profile-decoration-form">
+        <input type="hidden" name="action" value="decoration"/>
+        <div class="profile-photo-title">Profile Decoration</div>
+        <p class="form-hint">Choose from avatar decorations you have redeemed with NexoCoins.</p>
+        <div class="decoration-picker">
+          <label class="decoration-option">
+            <input type="radio" name="profile_decoration" value="" {% if not current_decoration %}checked{% endif %}/>
+            <span class="decoration-card">
+              <span class="decoration-none">None</span>
+            </span>
+          </label>
+          {% for decoration in available_profile_decorations %}
+          <label class="decoration-option">
+            <input type="radio" name="profile_decoration" value="{{ decoration.id }}" {% if current_decoration == decoration.id %}checked{% endif %}/>
+            <span class="decoration-card">
+              <span class="profile-photo-preview decorated-avatar has-avatar-decoration avatar-decoration--{{ decoration.id }} decoration-sample">
+                <span class="avatar-core">
+                  {% if user.avatar_data_url %}
+                    {% if is_profile_video_media(user.avatar_data_url) %}
+                      <video src="{{ user.avatar_data_url }}" class="profile-photo-img avatar-photo-img avatar-animated-media" data-animated-src="{{ user.avatar_data_url }}" loop muted playsinline preload="metadata" poster="{{ profile_avatar_poster_url(user.avatar_data_url) }}" aria-label="{{ user.username }} profile photo"></video>
+                    {% elif is_profile_gif_media(user.avatar_data_url) %}
+                      {% set avatar_poster = profile_avatar_poster_url(user.avatar_data_url) %}
+                      <span class="avatar-initial avatar-media-fallback">{{ user.username[0].upper() }}</span>
+                      <img {% if avatar_poster %}src="{{ avatar_poster }}" data-static-src="{{ avatar_poster }}"{% endif %} data-animated-src="{{ user.avatar_data_url }}" alt="{{ user.username }} profile photo" class="profile-photo-img avatar-photo-img avatar-animated-media" {% if not avatar_poster %}hidden{% endif %}/>
+                    {% else %}
+                      <img src="{{ user.avatar_data_url }}" alt="{{ user.username }} profile photo" class="profile-photo-img avatar-photo-img"/>
+                    {% endif %}
+                  {% else %}
+                    <span class="avatar-initial">{{ user.username[0].upper() }}</span>
+                  {% endif %}
+                </span>
+                <img src="{{ url_for('static', filename=decoration.filename) }}" alt="" class="avatar-decoration-img" aria-hidden="true"/>
+              </span>
+              <strong>{{ decoration.name }}</strong>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if not available_profile_decorations %}
+          <p class="form-hint">No avatar decorations unlocked yet. Redeem one with NexoCoins to use it here.</p>
+          <a href="{{ url_for('redeem') }}" class="btn btn-outline btn-sm">Browse Decorations</a>
+        {% endif %}
+        <button type="submit" class="btn btn-primary btn-sm">Save Decoration</button>
+      </form>
+
+      <form method="POST" action="{{ url_for('settings') }}" enctype="multipart/form-data" class="profile-photo-form">
+        <input type="hidden" name="action" value="banner"/>
+        <input type="hidden" name="banner_data" id="bannerDataInput"/>
+        <input type="hidden" name="banner_media_duration" id="bannerMediaDurationInput"/>
+        <div class="profile-photo-row profile-banner-row">
+          <div class="profile-banner-preview" id="bannerPreview">
+            {% if user.banner_data_url %}
+              {% if is_profile_video_media(user.banner_data_url) %}
+                <video src="{{ profile_banner_media_url(user.banner_data_url) }}" class="profile-banner-img profile-hover-media" data-animated-src="{{ profile_banner_media_url(user.banner_data_url) }}" loop muted playsinline preload="metadata" poster="{{ profile_banner_poster_url(user.banner_data_url) }}" aria-label="{{ user.username }} profile banner"></video>
+              {% elif is_profile_gif_media(user.banner_data_url) %}
+                {% set banner_poster = profile_banner_poster_url(user.banner_data_url) %}
+                <img src="{{ banner_poster if banner_poster else profile_banner_media_url(user.banner_data_url) }}" {% if banner_poster %}data-static-src="{{ banner_poster }}"{% endif %} data-animated-src="{{ profile_banner_media_url(user.banner_data_url) }}" alt="{{ user.username }} profile banner" class="profile-banner-img profile-hover-media"/>
+              {% else %}
+                <img src="{{ profile_banner_media_url(user.banner_data_url) }}" alt="{{ user.username }} profile banner" class="profile-banner-img"/>
+              {% endif %}
+            {% else %}
+              <span>Banner</span>
+            {% endif %}
+          </div>
+          <div class="profile-photo-copy">
+            <div class="profile-photo-title">Profile Banner</div>
+            <p class="form-hint">
+              {% if current_user.is_verified %}
+                Images can be cropped; GIF/video banners loop automatically, up to {{ profile_banner_media_max_mb }} MB, and must be {{ profile_media_max_seconds }} seconds or shorter.
+              {% else %}
+                Upload a JPG, PNG, or WebP banner up to {{ profile_banner_media_max_mb }} MB. Animated banners are verified-only.
+              {% endif %}
+            </p>
+            <div class="profile-photo-actions">
+              <label class="btn btn-outline btn-sm profile-file-btn">
+                Choose Banner
+                <input type="file" name="banner" accept="{% if current_user.is_verified %}image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime{% else %}image/png,image/jpeg,image/webp{% endif %}"
+                       onchange="openImageCropper(this, 'banner')"/>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Banner</button>
+              {% if user.banner_data_url %}
+              <button type="submit" name="remove_banner" value="1" class="btn btn-ghost btn-sm">Remove</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <form method="POST" action="{{ url_for('settings') }}" enctype="multipart/form-data" class="profile-photo-form">
+        <input type="hidden" name="action" value="chat_block_video"/>
+        <input type="hidden" name="chat_block_video_data" id="chatBlockVideoDataInput"/>
+        <input type="hidden" name="chat_block_video_duration" id="chatBlockVideoDurationInput"/>
+        <div class="profile-photo-row profile-chat-block-row">
+          <div class="profile-chat-block-preview" id="chatBlockPreview">
+            {% if user.chat_block_video_url %}
+              {% if is_profile_video_media(user.chat_block_video_url) %}
+                <video src="{{ chat_block_media_url(user.chat_block_video_url) }}" class="profile-chat-block-img profile-hover-media" data-animated-src="{{ chat_block_media_url(user.chat_block_video_url) }}" loop muted playsinline preload="metadata" poster="{{ chat_block_poster_url(user.chat_block_video_url) }}" aria-label="{{ user.username }} chat block video"></video>
+              {% elif is_profile_gif_media(user.chat_block_video_url) %}
+                {% set chat_block_poster = chat_block_poster_url(user.chat_block_video_url) %}
+                <img src="{{ chat_block_poster if chat_block_poster else chat_block_media_url(user.chat_block_video_url) }}" {% if chat_block_poster %}data-static-src="{{ chat_block_poster }}"{% endif %} data-animated-src="{{ chat_block_media_url(user.chat_block_video_url) }}" alt="{{ user.username }} chat block media" class="profile-chat-block-img profile-hover-media"/>
+              {% else %}
+                <img src="{{ chat_block_media_url(user.chat_block_video_url) }}" alt="{{ user.username }} chat block media" class="profile-chat-block-img"/>
+              {% endif %}
+            {% else %}
+              <span>Chat block</span>
+            {% endif %}
+          </div>
+          <div class="profile-photo-copy">
+            <div class="profile-photo-title">Chat Block Video</div>
+            <p class="form-hint">
+              Add a short video or image that appears inside your row in other users' message lists at 60% transparency.
+              {% if current_user.is_verified %}
+                Media can be up to {{ profile_chat_block_media_max_mb }} MB and {{ profile_media_max_seconds }} seconds or shorter.
+              {% else %}
+                Animated media is verified-only.
+              {% endif %}
+            </p>
+            <div class="profile-photo-actions">
+              <label class="btn btn-outline btn-sm profile-file-btn">
+                Choose Video
+                <input type="file" name="chat_block_video" accept="{% if current_user.is_verified %}image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime{% else %}image/png,image/jpeg,image/webp{% endif %}"
+                       onchange="openImageCropper(this, 'chat_block')"/>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Chat Block</button>
+              {% if user.chat_block_video_url %}
+              <button type="submit" name="remove_chat_block_video" value="1" class="btn btn-ghost btn-sm">Remove</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- User stats strip -->
+      <div class="account-stats">
+        <div class="account-stat">
+          <span class="account-stat-icon">🎓</span>
+          <div class="account-stat-val">{{ user.username }} {{ ui.verified_badge(user) }}</div>
+          <div class="account-stat-lbl">Username</div>
+        </div>
+        <div class="account-stat">
+          <span class="account-stat-icon">📅</span>
+          <div class="account-stat-val">{{ user.created_at[:10] }}</div>
+          <div class="account-stat-lbl">Member since</div>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('settings') }}" style="margin-top:20px">
+        <input type="hidden" name="action" value="account"/>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-input"
+                 value="{{ user.username }}" minlength="3" maxlength="40" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" name="email" class="form-input"
+                 value="{{ user.email }}" required/>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          ✏️ Update Account
+        </button>
+      </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="settings-card anim d3">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background:var(--amber-bg)">🔒</div>
+        <div>
+          <h2 class="settings-card-title">Change Password</h2>
+          <p class="settings-card-sub">Use a strong password — at least 6 characters</p>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('settings') }}" id="pwForm">
+        <input type="hidden" name="action" value="password"/>
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <div class="auth-pw-wrap">
+            <input type="password" name="current_password" id="curPw"
+                   class="form-input" placeholder="••••••••" required/>
+            <button type="button" class="auth-pw-toggle"
+                    onclick="togglePw('curPw',this)">👁</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <div class="auth-pw-wrap">
+            <input type="password" name="new_password" id="newPw"
+                   class="form-input" placeholder="Min 6 characters"
+                   minlength="6" oninput="checkStrength(this.value)" required/>
+            <button type="button" class="auth-pw-toggle"
+                    onclick="togglePw('newPw',this)">👁</button>
+          </div>
+          <div class="pw-strength-wrap"><div class="pw-strength-bar" id="pwBar"></div></div>
+          <div class="form-hint" id="pwHint">At least 6 characters</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <div class="auth-pw-wrap">
+            <input type="password" name="confirm_password" id="confPw"
+                   class="form-input" placeholder="Repeat new password"
+                   required/>
+            <button type="button" class="auth-pw-toggle"
+                    onclick="togglePw('confPw',this)">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          🔐 Change Password
+        </button>
+      </form>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="settings-card settings-danger anim d4">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background:var(--rose-bg)">⚠️</div>
+        <div>
+          <h2 class="settings-card-title" style="color:var(--rose)">Danger Zone</h2>
+          <p class="settings-card-sub">These actions cannot be undone</p>
+        </div>
+      </div>
+      <div class="danger-actions">
+        <div class="danger-row">
+          <div>
+            <div class="danger-row-title">Clear Old Planner Data</div>
+            <div class="danger-row-sub">Removes legacy planner sessions from the copied app</div>
+          </div>
+          <form method="POST" action="{{ url_for('clear_schedule') }}"
+                onsubmit="return confirm('Clear legacy planner data?')">
+            <button type="submit" class="btn btn-danger-outline">Clear Legacy Data</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end right col -->
+
+</div><!-- end settings-grid -->
+
+<div class="image-crop-modal" id="imageCropModal" hidden>
+  <div class="image-crop-panel" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+    <div class="image-crop-header">
+      <div>
+        <h2 id="cropTitle">Crop image</h2>
+        <p>Drag the image and use zoom to frame it.</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeImageCropper()">×</button>
+    </div>
+    <canvas id="cropCanvas" width="520" height="320"></canvas>
+    <label class="crop-zoom-label">
+      Zoom
+      <input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1"/>
+    </label>
+    <div class="image-crop-actions">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeImageCropper()">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="saveCroppedImage()">Use Image</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Theme picker — live preview */
+function applyThemePref(val) {
+  // Update all theme-option active states
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.querySelector('input').value === val);
+  });
+  // Live-apply theme
+  if (val === 'system') {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+    localStorage.removeItem('sfDarkMode');
+  } else {
+    document.documentElement.setAttribute('data-theme', val);
+    localStorage.setItem('sfDarkMode', val === 'dark' ? '1' : '0');
+  }
+}
+
+/* Password helpers */
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+function checkStrength(val) {
+  const bar  = document.getElementById('pwBar');
+  const hint = document.getElementById('pwHint');
+  let score  = 0;
+  if (val.length >= 6)  score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const labels = ['','Weak','Fair','Good','Strong','Very Strong'];
+  const colors = ['','#f43f5e','#f59e0b','#06b6d4','#10b981','#6366f1'];
+  bar.style.width      = `${score * 20}%`;
+  bar.style.background = colors[score] || '#f43f5e';
+  hint.textContent = score > 0 ? labels[score] : 'At least 6 characters';
+  hint.style.color = colors[score] || 'var(--t3)';
+}
+
+const cropState = {
+  mode: 'avatar',
+  image: null,
+  fileInput: null,
+  scale: 1,
+  minScale: 1,
+  x: 0,
+  y: 0,
+  dragging: false,
+  lastX: 0,
+  lastY: 0
+};
+const profileAnimationAllowed = {{ current_user.is_verified|tojson }};
+const profileMediaMaxSeconds = {{ profile_media_max_seconds|tojson }};
+const profileAvatarMediaMaxBytes = {{ profile_avatar_media_max_bytes|tojson }};
+const profileBannerMediaMaxBytes = {{ profile_banner_media_max_bytes|tojson }};
+const profileChatBlockMediaMaxBytes = {{ profile_chat_block_media_max_bytes|tojson }};
+const profileMediaPayloadMaxChars = {{ profile_media_payload_max_chars|tojson }};
+const profileAvatarMediaMaxMb = {{ profile_avatar_media_max_mb|tojson }};
+const profileBannerMediaMaxMb = {{ profile_banner_media_max_mb|tojson }};
+const profileChatBlockMediaMaxMb = {{ profile_chat_block_media_max_mb|tojson }};
+const cloudinaryUploadEnabled = {{ cloudinary_upload_enabled|tojson }};
+const cloudinarySignatureUrl = {{ url_for('sign_profile_media')|tojson }};
+const currentUserInitial = {{ (user.username[0].upper() if user.username else '?')|tojson }};
+
+function profileMediaLabel(mode) {
+  if (mode === 'banner') return 'Profile banner';
+  if (mode === 'chat_block') return 'Chat block video';
+  return 'Profile photo';
+}
+
+function profileMediaMaxBytesForMode(mode) {
+  if (mode === 'banner') return profileBannerMediaMaxBytes;
+  if (mode === 'chat_block') return profileChatBlockMediaMaxBytes;
+  return profileAvatarMediaMaxBytes;
+}
+
+function profileMediaMaxMbForMode(mode) {
+  if (mode === 'banner') return profileBannerMediaMaxMb;
+  if (mode === 'chat_block') return profileChatBlockMediaMaxMb;
+  return profileAvatarMediaMaxMb;
+}
+
+function profileMediaDurationInput(mode) {
+  if (mode === 'banner') return document.getElementById('bannerMediaDurationInput');
+  if (mode === 'chat_block') return document.getElementById('chatBlockVideoDurationInput');
+  return document.getElementById('avatarMediaDurationInput');
+}
+
+function isProfilePayloadSafe(dataUrl, mode) {
+  if ((dataUrl || '').length <= profileMediaPayloadMaxChars) return true;
+  alert(`${profileMediaLabel(mode)} is too large after encoding. Try a shorter or more compressed file.`);
+  return false;
+}
+
+function isProfileVideoUrl(value) {
+  return (value || '').startsWith('data:video/') || (value || '').includes('/video/upload/');
+}
+
+function isProfileGifUrl(value) {
+  return (value || '').startsWith('data:image/gif') || (value || '').toLowerCase().split('?')[0].endsWith('.gif');
+}
+
+function cloudinaryPosterUrl(value, transform) {
+  const url = value || '';
+  const marker = '/upload/';
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) return '';
+  const [before, after] = url.split(marker);
+  const transformed = after.startsWith(`${transform}/`) ? url : `${before}${marker}${transform}/${after}`;
+  return transformed.split('?')[0].replace(/\.(mp4|webm|mov|gif)$/i, '.jpg');
+}
+
+function cloudinaryBannerDisplayUrl(value) {
+  const url = value || '';
+  if (isProfileVideoUrl(url)) return url;
+  const marker = '/upload/';
+  const transform = 'c_fill,g_auto,w_1800,h_300,q_auto';
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) return url;
+  const [before, after] = url.split(marker);
+  if (after.startsWith(`${transform}/`)) return url;
+  return `${before}${marker}${transform}/${after}`;
+}
+
+function cloudinaryChatBlockDisplayUrl(value) {
+  const url = value || '';
+  if (isProfileVideoUrl(url)) return url;
+  const marker = '/upload/';
+  const transform = 'c_fill,g_auto,w_720,h_180,q_auto';
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) return url;
+  const [before, after] = url.split(marker);
+  if (after.startsWith(`${transform}/`)) return url;
+  return `${before}${marker}${transform}/${after}`;
+}
+
+function applyProfileMediaValue(value, mode) {
+  if (mode === 'banner') {
+    document.getElementById('bannerDataInput').value = value;
+    document.getElementById('bannerPreview').innerHTML = renderProfileMedia(value, 'Banner preview', 'profile-banner-img');
+    return;
+  }
+  if (mode === 'chat_block') {
+    document.getElementById('chatBlockVideoDataInput').value = value;
+    document.getElementById('chatBlockPreview').innerHTML = renderProfileMedia(value, 'Chat block preview', 'profile-chat-block-img');
+    return;
+  }
+  document.getElementById('avatarDataInput').value = value;
+  const avatarPreview = document.getElementById('avatarPreview');
+  const decoration = avatarPreview.querySelector('.avatar-decoration-img')?.outerHTML || '';
+  avatarPreview.innerHTML = `<span class="avatar-core">${renderProfileMedia(value, 'Profile photo preview', 'profile-photo-img avatar-photo-img')}</span>${decoration}`;
+}
+
+async function uploadProfileMediaToCloudinary(file, mode, resourceType = 'auto') {
+  const signRes = await fetch(cloudinarySignatureUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode, resource_type: resourceType })
+  });
+  const signData = await signRes.json().catch(() => ({}));
+  if (!signRes.ok) {
+    throw new Error(signData.error || 'Could not prepare media upload.');
+  }
+
+  const formData = new FormData();
+  const fallbackName = `${mode}-${Date.now()}${resourceType === 'video' ? '.mp4' : '.jpg'}`;
+  formData.append('file', file, file.name || fallbackName);
+  formData.append('api_key', signData.apiKey);
+  formData.append('timestamp', signData.timestamp);
+  formData.append('folder', signData.folder);
+  formData.append('signature', signData.signature);
+
+  const uploadRes = await fetch(signData.uploadUrl, {
+    method: 'POST',
+    body: formData
+  });
+  const uploadData = await uploadRes.json().catch(() => ({}));
+  if (!uploadRes.ok || !uploadData.secure_url) {
+    throw new Error(uploadData.error?.message || 'Cloudinary upload failed.');
+  }
+  return uploadData.secure_url;
+}
+
+function openImageCropper(input, mode) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const animatedMedia = file.type === 'image/gif' || file.type.startsWith('video/');
+  if (animatedMedia) {
+    if (!profileAnimationAllowed) {
+      alert('Animated profile media is only available to verified accounts.');
+      input.value = '';
+      return;
+    }
+    const maxBytes = profileMediaMaxBytesForMode(mode);
+    if (file.size > maxBytes) {
+      alert(`${profileMediaLabel(mode)} media must be ${profileMediaMaxMbForMode(mode)} MB or smaller.`);
+      input.value = '';
+      return;
+    }
+    const durationInput = profileMediaDurationInput(mode);
+    const applyAnimatedMedia = async (duration = 0) => {
+      if (durationInput) durationInput.value = duration ? String(duration) : '';
+      if (cloudinaryUploadEnabled) {
+        try {
+          const secureUrl = await uploadProfileMediaToCloudinary(file, mode, file.type.startsWith('video/') ? 'video' : 'image');
+          applyProfileMediaValue(secureUrl, mode);
+          input.value = '';
+        } catch (error) {
+          alert(error.message || 'Upload failed. Please try again.');
+          input.value = '';
+        }
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUrl = e.target.result;
+        if (!isProfilePayloadSafe(dataUrl, mode)) {
+          input.value = '';
+          return;
+        }
+        applyProfileMediaValue(dataUrl, mode);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    if (file.type.startsWith('video/')) {
+      const probe = document.createElement('video');
+      const objectUrl = URL.createObjectURL(file);
+      probe.preload = 'metadata';
+      probe.onloadedmetadata = () => {
+        const duration = probe.duration || 0;
+        URL.revokeObjectURL(objectUrl);
+        if (!Number.isFinite(duration) || duration <= 0) {
+          alert('Could not verify the video duration.');
+          input.value = '';
+          return;
+        }
+        if (duration > profileMediaMaxSeconds) {
+          alert(`Video must be ${profileMediaMaxSeconds} seconds or shorter.`);
+          input.value = '';
+          return;
+        }
+        applyAnimatedMedia(duration);
+      };
+      probe.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        alert('Could not read this video file.');
+        input.value = '';
+      };
+      probe.src = objectUrl;
+      return;
+    }
+
+    if (durationInput) durationInput.value = '';
+    if (cloudinaryUploadEnabled) {
+      applyAnimatedMedia(0);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      applyProfileMediaValue(dataUrl, mode);
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+  const durationInput = profileMediaDurationInput(mode);
+  if (durationInput) durationInput.value = '';
+  if (!file.type.startsWith('image/')) {
+    alert('Please choose an image, GIF, or short video file.');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      cropState.mode = mode;
+      cropState.image = img;
+      cropState.fileInput = input;
+      cropState.scale = 1;
+      cropState.x = 0;
+      cropState.y = 0;
+      document.getElementById('cropTitle').textContent = mode === 'banner' ? 'Crop banner' : mode === 'chat_block' ? 'Crop chat block' : 'Crop profile photo';
+      document.getElementById('cropZoom').value = '1';
+      document.getElementById('imageCropModal').hidden = false;
+      setupCropCanvas();
+      drawCropCanvas();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderProfileMedia(dataUrl, altText, className) {
+  const displayUrl = className.includes('profile-banner') ? cloudinaryBannerDisplayUrl(dataUrl) : className.includes('profile-chat-block') ? cloudinaryChatBlockDisplayUrl(dataUrl) : dataUrl;
+  const isBanner = className.includes('profile-banner');
+  const isChatBlock = className.includes('profile-chat-block');
+  if (isProfileVideoUrl(displayUrl)) {
+    const posterTransform = isBanner ? 'c_fill,g_center,w_1800,h_300,q_auto,so_0' : isChatBlock ? 'c_fill,g_center,w_720,h_180,q_auto,so_0' : 'c_fill,g_auto,w_500,h_500,q_auto,so_0';
+    const poster = cloudinaryPosterUrl(displayUrl, posterTransform);
+    const mediaClass = isBanner || isChatBlock ? `${className} profile-hover-media` : `${className} avatar-animated-media`;
+    const posterAttr = poster ? ` poster="${poster}"` : '';
+    const video = `<video src="${displayUrl}" data-animated-src="${displayUrl}" class="${mediaClass}" loop muted playsinline preload="metadata"${posterAttr} aria-label="${altText}"></video>`;
+    return isBanner || isChatBlock ? video : `<span class="avatar-initial avatar-media-fallback">${currentUserInitial}</span>${video}`;
+  }
+  if (isProfileGifUrl(displayUrl)) {
+    const posterTransform = isBanner ? 'c_fill,g_center,w_1800,h_300,q_auto,so_0' : isChatBlock ? 'c_fill,g_center,w_720,h_180,q_auto,so_0' : 'c_fill,g_auto,w_500,h_500,q_auto,so_0';
+    const poster = cloudinaryPosterUrl(displayUrl, posterTransform);
+    const mediaClass = isBanner || isChatBlock ? `${className} profile-hover-media` : `${className} avatar-animated-media`;
+    if (isBanner || isChatBlock) {
+      return `<img src="${poster || displayUrl}" ${poster ? `data-static-src="${poster}"` : ''} data-animated-src="${displayUrl}" alt="${altText}" class="${mediaClass}"/>`;
+    }
+    const staticAttrs = poster ? `src="${poster}" data-static-src="${poster}"` : 'hidden';
+    return `<span class="avatar-initial avatar-media-fallback">${currentUserInitial}</span><img ${staticAttrs} data-animated-src="${displayUrl}" alt="${altText}" class="${mediaClass}"/>`;
+  }
+  return `<img src="${displayUrl}" alt="${altText}" class="${className}"/>`;
+}
+
+function setupCropCanvas() {
+  const canvas = document.getElementById('cropCanvas');
+  const target = cropState.mode === 'banner' ? { width: 1500, height: 250 } : cropState.mode === 'chat_block' ? { width: 720, height: 180 } : { width: 420, height: 420 };
+  canvas.width = target.width;
+  canvas.height = target.height;
+  const cover = Math.max(canvas.width / cropState.image.width, canvas.height / cropState.image.height);
+  cropState.minScale = cover;
+  cropState.scale = cover;
+  cropState.x = (canvas.width - cropState.image.width * cover) / 2;
+  cropState.y = (canvas.height - cropState.image.height * cover) / 2;
+  const zoom = document.getElementById('cropZoom');
+  zoom.min = cover.toFixed(2);
+  zoom.max = (cover * 3).toFixed(2);
+  zoom.value = cover.toFixed(2);
+}
+
+function clampCropPosition() {
+  const canvas = document.getElementById('cropCanvas');
+  const drawW = cropState.image.width * cropState.scale;
+  const drawH = cropState.image.height * cropState.scale;
+  cropState.x = Math.min(0, Math.max(canvas.width - drawW, cropState.x));
+  cropState.y = Math.min(0, Math.max(canvas.height - drawH, cropState.y));
+}
+
+function drawCropCanvas() {
+  const canvas = document.getElementById('cropCanvas');
+  const ctx = canvas.getContext('2d');
+  clampCropPosition();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(
+    cropState.image,
+    cropState.x,
+    cropState.y,
+    cropState.image.width * cropState.scale,
+    cropState.image.height * cropState.scale
+  );
+}
+
+function closeImageCropper() {
+  document.getElementById('imageCropModal').hidden = true;
+  if (cropState.fileInput) cropState.fileInput.value = '';
+}
+
+async function saveCroppedImage() {
+  const canvas = document.getElementById('cropCanvas');
+  if (cloudinaryUploadEnabled) {
+    canvas.toBlob(async blob => {
+      if (!blob) {
+        alert('Could not prepare this image.');
+        return;
+      }
+      try {
+        const secureUrl = await uploadProfileMediaToCloudinary(blob, cropState.mode, 'image');
+        applyProfileMediaValue(secureUrl, cropState.mode);
+        closeImageCropper();
+      } catch (error) {
+        alert(error.message || 'Upload failed. Please try again.');
+      }
+    }, 'image/jpeg', 0.86);
+    return;
+  }
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+  if (!isProfilePayloadSafe(dataUrl, cropState.mode)) return;
+  applyProfileMediaValue(dataUrl, cropState.mode);
+  closeImageCropper();
+}
+
+(function wireCropCanvas() {
+  const canvas = document.getElementById('cropCanvas');
+  const zoom = document.getElementById('cropZoom');
+  if (!canvas || !zoom) return;
+  zoom.addEventListener('input', () => {
+    const oldScale = cropState.scale;
+    const nextScale = Number(zoom.value);
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    cropState.x = cx - ((cx - cropState.x) / oldScale) * nextScale;
+    cropState.y = cy - ((cy - cropState.y) / oldScale) * nextScale;
+    cropState.scale = nextScale;
+    drawCropCanvas();
+  });
+  canvas.addEventListener('pointerdown', event => {
+    cropState.dragging = true;
+    cropState.lastX = event.clientX;
+    cropState.lastY = event.clientY;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!cropState.dragging) return;
+    cropState.x += event.clientX - cropState.lastX;
+    cropState.y += event.clientY - cropState.lastY;
+    cropState.lastX = event.clientX;
+    cropState.lastY = event.clientY;
+    drawCropCanvas();
+  });
+  canvas.addEventListener('pointerup', () => {
+    cropState.dragging = false;
+  });
+})();
+
+document.getElementById('pwForm').addEventListener('submit', function(e) {
+  const np = document.getElementById('newPw').value;
+  const cp = document.getElementById('confPw').value;
+  if (np !== cp) {
+    e.preventDefault();
+    document.getElementById('pwHint').textContent = '⚠ Passwords do not match';
+    document.getElementById('pwHint').style.color = '#f43f5e';
+    document.getElementById('confPw').focus();
+  }
+});
+
+/* Apply saved theme pref from server on page load */
+(function() {
+  const theme = '{{ prefs.theme }}';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('sfDarkMode', '1');
+  } else if (theme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    localStorage.setItem('sfDarkMode', '0');
+  }
+  // system = leave it to the <head> script
+})();
+</script>
+
+{% endblock %}
+

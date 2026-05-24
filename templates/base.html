@@ -1,0 +1,534 @@
+{%- import "_ui.html" as ui with context -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#071d22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CONEXO" />
+  <title>{% block title %}CONEXO{% endblock %} - Social Media</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='conexo-logo.svg') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='conexo-logo.svg') }}" />
+  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=50" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  {% if ably_realtime_enabled %}
+  <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+  {% endif %}
+  <script>
+    if (localStorage.getItem('sfDarkMode') === '1') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  </script>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand {% if current_user.is_authenticated and current_user.is_verified %}developer-toggle{% endif %}"
+       {% if current_user.is_authenticated and current_user.is_verified %}id="developerModeToggle" role="button" tabindex="0" aria-label="Toggle creator sections"{% endif %}>
+    <div class="brand-logo">
+      <img src="{{ url_for('static', filename='conexo-logo.svg') }}" alt="CONEXO Logo" class="brand-logo-img" />
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">CONEXO</span>
+      <span class="brand-sub">Social Network</span>
+    </div>
+  </div>
+
+  <span class="nav-section-label">Main Menu</span>
+
+  <ul class="nav-links">
+    <li class="user-nav-item">
+      <a href="{{ url_for('dashboard') }}"
+         class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+    </li>
+    <li class="user-nav-item">
+      <a href="{{ url_for('people') }}"
+         class="nav-item {% if request.endpoint in ['people', 'user_profile', 'user_profile_by_id'] %}active{% endif %}">
+        <span class="nav-icon">👥</span>
+        <span>People</span>
+      </a>
+    </li>
+    <li class="user-nav-item">
+      <a href="{{ url_for('messages') }}"
+         id="messagesNav"
+         data-initial-count="{{ unread_message_count or 0 }}"
+         class="nav-item {% if request.endpoint in ['messages', 'conversation', 'conversation_by_user_id'] %}active{% endif %}">
+        <span class="nav-icon">💬</span>
+        <span>Messages</span>
+        {% if unread_message_count %}
+          <span class="nav-badge" id="messageBadge">{{ unread_message_count }}</span>
+        {% endif %}
+      </a>
+    </li>
+    <li class="user-nav-item">
+      <a href="{{ url_for('notifications') }}"
+         id="notificationsNav"
+         data-initial-count="{{ notification_count or 0 }}"
+         class="nav-item {% if request.endpoint == 'notifications' %}active{% endif %}">
+        <span class="nav-icon">🔔</span>
+        <span>Notifications</span>
+        {% if notification_count %}
+          <span class="nav-badge" id="notificationBadge">{{ notification_count }}</span>
+        {% endif %}
+      </a>
+    </li>
+    <li class="user-nav-item">
+      <a href="{{ url_for('redeem') }}"
+         class="nav-item {% if request.endpoint in ['redeem', 'redeem_reward'] %}active{% endif %}">
+        <span class="nav-icon">🪙</span>
+        <span>Redeem</span>
+        <span class="nav-badge flowcoin-badge">{{ flowcoin_balance }}</span>
+      </a>
+    </li>
+    {% if current_user.is_authenticated and current_user.is_verified %}
+    <li class="developer-nav-item">
+      <a href="{{ url_for('admin_dashboard') }}"
+         class="nav-item {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+        <span class="nav-icon">📊</span>
+        <span>Admin Dashboard</span>
+      </a>
+    </li>
+    <li class="developer-nav-item">
+      <a href="{{ url_for('support_inbox') }}"
+         class="nav-item {% if request.endpoint == 'support_inbox' %}active{% endif %}">
+        <span class="nav-icon">📥</span>
+        <span>Support Inbox</span>
+      </a>
+    </li>
+    <li class="developer-nav-item">
+      <a href="{{ url_for('audit_logs') }}"
+         class="nav-item {% if request.endpoint == 'audit_logs' %}active{% endif %}">
+        <span class="nav-icon">🧾</span>
+        <span>Audit Logs</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+
+  <div class="sidebar-footer">
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-user">
+      <a href="{{ url_for('settings') }}#account-details"
+         class="sidebar-account-link"
+         title="Account details"
+         aria-label="Open account details">
+        {{ ui.decorated_avatar(current_user, 'user-avatar') }}
+        <div class="sidebar-user-info" style="flex:1;min-width:0">
+          <div class="user-name">{{ current_user.username }} {{ ui.verified_badge(current_user) }}</div>
+        </div>
+      </a>
+      <a href="{{ url_for('settings') }}"
+         class="settings-btn {% if request.endpoint == 'settings' %}active{% endif %}"
+         title="Settings"
+         aria-label="Settings">⚙️</a>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+<main class="main-content" id="mainContent">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            <span>{{ message }}</span>
+            <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}?v=33"></script>
+
+<style>
+  .main-content {
+    transition: margin-left .24s ease, max-width .24s ease !important;
+  }
+</style>
+
+<script>
+  function sfIcon(name, size = 18) {
+    return `<i data-lucide="${name}" width="${size}" height="${size}" stroke-width="2"></i>`;
+  }
+
+  function installCONEXOIcons() {
+    if (!window.lucide) return;
+
+    const navIcons = {
+      Home: 'layout-dashboard',
+      People: 'users',
+      Messages: 'message-circle',
+      Notifications: 'bell',
+      Redeem: 'coins',
+      'Admin Dashboard': 'shield-gauge',
+      'Support Inbox': 'inbox',
+      'Audit Logs': 'scroll-text',
+      Settings: 'settings'
+    };
+    document.querySelectorAll('.nav-item').forEach(item => {
+      const label = item.textContent.trim();
+      const slot = item.querySelector('.nav-icon');
+      const match = Object.keys(navIcons).find(key => label.includes(key));
+      if (slot && match) slot.innerHTML = sfIcon(navIcons[match], 17);
+    });
+
+    const statIcons = {
+      'Total Circles': 'book-open',
+      'Moments': 'sparkles',
+      Pending: 'hourglass',
+      Completed: 'circle-check'
+    };
+    document.querySelectorAll('.stat-card').forEach(card => {
+      const label = card.querySelector('.stat-label')?.textContent.trim();
+      const slot = card.querySelector('.stat-icon-wrap');
+      if (slot && statIcons[label]) slot.innerHTML = sfIcon(statIcons[label], 22);
+    });
+
+    const titleIcons = [
+      ['Home', 'layout-dashboard'],
+      ['Circles', 'book-open'],
+      ['Social Calendar', 'calendar-days'],
+      ['People', 'users'],
+      ['Messages', 'message-circle'],
+      ['Inbox', 'inbox'],
+      ['Notifications', 'bell'],
+      ['Redeem', 'coins'],
+      ['Settings', 'settings'],
+      ['Overall Progress', 'chart-bar'],
+      ['Upcoming Deadlines', 'clock'],
+      ['Circles Overview', 'library-big'],
+      ["This Week", 'calendar-check']
+    ];
+    document.querySelectorAll('.page-title, .card-title').forEach(title => {
+      const text = title.textContent.replace(/\s+/g, ' ').trim();
+      const match = titleIcons.find(([label]) => text.includes(label));
+      if (!match) return;
+      const iconSlot = title.querySelector('.card-icon');
+      if (iconSlot) iconSlot.innerHTML = sfIcon(match[1], 17);
+      else title.innerHTML = `<span class="title-icon">${sfIcon(match[1], 21)}</span>${text.replace(/^[^\w]+/, '')}`;
+    });
+
+    const actionIconMap = [
+      ['Find People', 'plus'],
+      ['Add Subject', 'plus'],
+      ['Add Topic', 'plus'],
+      ['Open Messages', 'calendar-days'],
+      ['Generate Ideas', 'zap'],
+      ['Pomodoro', 'timer'],
+      ['Export PDF', 'file-down'],
+      ['Clear', 'trash-2'],
+      ['Manage', 'arrow-right'],
+      ['View Signals', 'arrow-right'],
+      ['View Circle', 'arrow-right'],
+      ['Find People', 'users'],
+      ['Message', 'message-circle'],
+      ['Send', 'send'],
+      ['Search', 'search']
+    ];
+    document.querySelectorAll('.btn, .streak-cta').forEach(btn => {
+      if (btn.dataset.sfIconified === '1') return;
+      const text = btn.textContent.replace(/\s+/g, ' ').trim();
+      const match = actionIconMap.find(([label]) => text.includes(label));
+      if (!match) return;
+      btn.dataset.sfIconified = '1';
+      btn.innerHTML = `${sfIcon(match[1], 16)}<span>${text.replace(/^[+⚡🍅📄🗑\s]+/, '').replace(/\s*→$/, '')}</span>`;
+    });
+
+    document.querySelectorAll('.sf-search-icon').forEach(slot => {
+      slot.innerHTML = sfIcon('search', 16);
+    });
+    document.querySelectorAll('.flash-close, .modal-close, .sf-clear-btn').forEach(btn => {
+      btn.innerHTML = sfIcon('x', 15);
+    });
+    document.querySelectorAll('.logout-btn').forEach(btn => {
+      btn.innerHTML = sfIcon('log-out', 15);
+    });
+    document.querySelectorAll('.settings-btn').forEach(btn => {
+      btn.innerHTML = sfIcon('settings', 15);
+    });
+    document.querySelectorAll('.user-avatar').forEach(slot => {
+      if (!slot.querySelector('img, video, .avatar-core, .avatar-initial')) slot.innerHTML = sfIcon('graduation-cap', 18);
+    });
+    document.querySelectorAll('.empty-icon, .empty-full-icon').forEach(slot => {
+      slot.innerHTML = sfIcon('inbox', 30);
+    });
+
+    window.lucide.createIcons();
+    document.documentElement.classList.add('lucide-ready');
+  }
+
+  window.addEventListener('DOMContentLoaded', installCONEXOIcons);
+  window.addEventListener('load', installCONEXOIcons);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('{{ url_for("service_worker") }}').catch(() => {});
+    });
+  }
+
+  (function preserveMinimizedCallsDuringNavigation() {
+    const main = document.getElementById('mainContent');
+    if (!main) return;
+
+    function activeMinimizedCallModal() {
+      const modal = document.getElementById('callModal');
+      return modal && !modal.hidden && modal.classList.contains('is-compact') ? modal : null;
+    }
+
+    function isSoftNavigableLink(link, event) {
+      if (!link || !activeMinimizedCallModal()) return false;
+      if (event?.defaultPrevented || event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return false;
+      if (link.target && link.target !== '_self') return false;
+      if (link.hasAttribute('download')) return false;
+      if (link.closest('.conversation-row, .message-note-card, .chat-message-link')) return false;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin) return false;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return false;
+      return true;
+    }
+
+    function syncSidebarFrom(nextDoc) {
+      const nextLinks = Array.from(nextDoc.querySelectorAll('#sidebar a[href]'));
+      document.querySelectorAll('#sidebar a[href]').forEach(link => {
+        const href = new URL(link.href, window.location.href).pathname;
+        const next = nextLinks.find(item => new URL(item.href, window.location.href).pathname === href);
+        if (next) link.className = next.className;
+      });
+      installCONEXOIcons();
+    }
+
+    function runInlineScript(code) {
+      if (!code.trim()) return;
+      if (code.includes('const chatMessages = document.getElementById')) return;
+      const originalAddEventListener = document.addEventListener.bind(document);
+      document.addEventListener = function(type, listener, options) {
+        if (type === 'DOMContentLoaded' && typeof listener === 'function') {
+          window.setTimeout(() => listener.call(document, new Event('DOMContentLoaded')), 0);
+          return undefined;
+        }
+        return originalAddEventListener(type, listener, options);
+      };
+      try {
+        (0, eval)(code);
+      } finally {
+        document.addEventListener = originalAddEventListener;
+      }
+    }
+
+    async function runSoftNavigationScripts(scripts) {
+      for (const oldScript of scripts) {
+        const src = oldScript.getAttribute('src');
+        if (src) {
+          const absoluteSrc = new URL(src, window.location.href).href;
+          const alreadyLoaded = Array.from(document.scripts).some(script => script.src === absoluteSrc);
+          if (alreadyLoaded) continue;
+          await new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = absoluteSrc;
+            script.onload = resolve;
+            script.onerror = resolve;
+            document.body.appendChild(script);
+          });
+        } else {
+          runInlineScript(oldScript.textContent || '');
+        }
+      }
+    }
+
+    async function softNavigate(url, pushState = true) {
+      const callModal = activeMinimizedCallModal();
+      if (!callModal) {
+        window.location.href = url;
+        return;
+      }
+      if (callModal.parentElement !== document.body) document.body.appendChild(callModal);
+      main.classList.add('is-soft-loading');
+      try {
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+          headers: { 'X-CONEXO-Soft-Navigation': '1' }
+        });
+        if (!res.ok) throw new Error('Navigation failed');
+        const html = await res.text();
+        const nextDoc = new DOMParser().parseFromString(html, 'text/html');
+        const nextMain = nextDoc.getElementById('mainContent');
+        if (!nextMain) throw new Error('Missing main content');
+        nextMain.querySelector('#callModal')?.remove();
+        const scripts = Array.from(nextMain.querySelectorAll('script'));
+        scripts.forEach(script => script.remove());
+        main.innerHTML = nextMain.innerHTML;
+        document.title = nextDoc.title;
+        syncSidebarFrom(nextDoc);
+        if (pushState) history.pushState({ sfSoftNavigation: true }, '', url);
+        await runSoftNavigationScripts(scripts);
+        installCONEXOIcons();
+        window.dispatchEvent(new CustomEvent('studyflow:soft-navigate', { detail: { url } }));
+      } catch (_) {
+        window.location.href = url;
+      } finally {
+        main.classList.remove('is-soft-loading');
+      }
+    }
+
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!isSoftNavigableLink(link, event)) return;
+      event.preventDefault();
+      softNavigate(link.href);
+    });
+
+    window.addEventListener('popstate', () => {
+      if (activeMinimizedCallModal()) softNavigate(window.location.href, false);
+    });
+  })();
+
+  {% if current_user.is_authenticated and current_user.is_verified %}
+  (function() {
+    const toggle = document.getElementById('developerModeToggle');
+    const key = 'sfCreatorSections:{{ current_user.id }}';
+    const creatorEndpoints = ['admin_dashboard', 'support_inbox', 'audit_logs'];
+    const isCreatorPage = creatorEndpoints.includes('{{ request.endpoint }}');
+    function apply(enabled) {
+      document.body.classList.toggle('creator-sections-open', enabled);
+      localStorage.setItem(key, enabled ? '1' : '0');
+    }
+    apply(isCreatorPage || localStorage.getItem(key) === '1');
+    toggle?.addEventListener('click', () => {
+      apply(!document.body.classList.contains('creator-sections-open'));
+    });
+    toggle?.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        apply(!document.body.classList.contains('creator-sections-open'));
+      }
+    });
+  })();
+  {% endif %}
+
+  {% if current_user.is_authenticated %}
+  (function() {
+    const nav = document.getElementById('notificationsNav');
+    const messagesNav = document.getElementById('messagesNav');
+    const soundKey = 'sfNotifySoundCount:{{ current_user.id }}';
+    let audioCtx = null;
+    let audioUnlocked = false;
+    let pendingBeep = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playNotificationBeep() {
+      try {
+        if (!audioUnlocked) {
+          pendingBeep = true;
+          return;
+        }
+        const ctx = ensureAudio();
+        const now = ctx.currentTime;
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-18, now);
+        compressor.knee.setValueAtTime(18, now);
+        compressor.ratio.setValueAtTime(6, now);
+        compressor.attack.setValueAtTime(0.003, now);
+        compressor.release.setValueAtTime(0.16, now);
+        compressor.connect(ctx.destination);
+
+        [
+          { offset: 0, frequency: 659, volume: 0.34 },
+          { offset: 0.08, frequency: 880, volume: 0.38 },
+          { offset: 0.16, frequency: 1175, volume: 0.32 }
+        ].forEach(note => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(note.frequency, now + note.offset);
+          gain.gain.setValueAtTime(0.0001, now + note.offset);
+          gain.gain.exponentialRampToValueAtTime(note.volume, now + note.offset + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + note.offset + 0.22);
+          osc.connect(gain);
+          gain.connect(compressor);
+          osc.start(now + note.offset);
+          osc.stop(now + note.offset + 0.24);
+        });
+      } catch (_) {}
+    }
+
+    function unlockAudio() {
+      try {
+        ensureAudio();
+        audioUnlocked = true;
+        if (pendingBeep) {
+          pendingBeep = false;
+          playNotificationBeep();
+        }
+      } catch (_) {}
+    }
+
+    function setNavBadge(parent, badgeId, count) {
+      if (!parent) return;
+      let badge = document.getElementById(badgeId);
+      if (count > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'nav-badge';
+          badge.id = badgeId;
+          parent.appendChild(badge);
+        }
+        badge.textContent = count;
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+
+    async function checkNotifications() {
+      try {
+        const res = await fetch('/api/notifications/count', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const visibleCount = Number(data.count || 0);
+        const unreadMessages = Number(data.unread_messages || 0);
+        const soundCount = Number(data.sound_count || visibleCount);
+        const previous = sessionStorage.getItem(soundKey);
+        setNavBadge(nav, 'notificationBadge', visibleCount);
+        setNavBadge(messagesNav, 'messageBadge', unreadMessages);
+        if (previous !== null && soundCount > Number(previous)) {
+          playNotificationBeep();
+        }
+        sessionStorage.setItem(soundKey, String(soundCount));
+      } catch (_) {}
+    }
+
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+    checkNotifications();
+    setInterval(checkNotifications, 12000);
+  })();
+  {% endif %}
+
+</script>
+</body>
+</html>
+
+
+
+
+
